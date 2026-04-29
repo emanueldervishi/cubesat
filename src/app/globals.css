@@ -90,3 +90,17 @@ body {
     0 0 0 1px rgba(120, 165, 255, 0.09),
     0 24px 70px rgba(0, 0, 0, 0.45);
 }
+
+/* Earth 3D enhancement to give globe depth and subtle tilt */
+.earth-3d {
+  transform-origin: 50% 42%;
+  transform: perspective(1000px) rotateX(8deg) translateZ(0);
+  -webkit-transform: perspective(1000px) rotateX(8deg) translateZ(0);
+  will-change: transform, filter;
+  filter: drop-shadow(0 40px 70px rgba(3,12,30,0.6));
+}
+
+/* Slight smoothing for SVG/globe edges */
+.earth-3d svg {
+  shape-rendering: geometricPrecision;
+}
