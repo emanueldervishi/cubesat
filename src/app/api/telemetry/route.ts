@@ -10,6 +10,8 @@ import {
 type TelemetryStore = {
   latest?: Partial<TelemetryPayload>;
   updatedAt?: number;
+  velocityMps?: number;
+  velocityUpdatedAt?: number;
 };
 
 const corsHeaders = {
@@ -77,6 +79,49 @@ export async function POST(request: NextRequest) {
     buildTelemetryResponse(store.latest, store.updatedAt).telemetry,
     incoming
   );
+
+  // If the device doesn't provide velocity, estimate it from MPU accel.
+  // Note: This is a rough dead-reckoning estimate and will drift.
+  if (
+    typeof incoming.velocityKms !== "number" &&
+    typeof incoming.accel?.x === "number" &&
+    typeof incoming.accel?.y === "number" &&
+    typeof incoming.accel?.z === "number"
+  ) {
+    const nowMs = Date.now();
+
+    const lastMs = store.velocityUpdatedAt;
+    const dt = typeof lastMs === "number" ? Math.max(0, (nowMs - lastMs) / 1000) : 0;
+
+    // MPU6050 default sensitivity (±2g): 16384 LSB/g
+    const lsbPerG = 16384;
+    const g0 = 9.80665;
+
+    const axG = incoming.accel.x / lsbPerG;
+    const ayG = incoming.accel.y / lsbPerG;
+    const azG = incoming.accel.z / lsbPerG;
+
+    const accelMagG = Math.sqrt(axG * axG + ayG * ayG + azG * azG);
+    // crude "linear" component: how far from 1g we are
+    const linearG = Math.abs(accelMagG - 1);
+    const linearMps2 = linearG * g0;
+
+    const previousV = typeof store.velocityMps === "number" ? store.velocityMps : 0;
+    const safeDt = Math.min(dt, 0.25);
+
+    // integrate and apply strong damping to limit drift
+    let v = previousV + linearMps2 * safeDt;
+    const dampingPerSecond = 2.2;
+    v = v * Math.exp(-dampingPerSecond * safeDt);
+
+    // clamp to something sane for a lab rig
+    v = Math.max(0, Math.min(25, v));
+
+    store.velocityMps = v;
+    store.velocityUpdatedAt = nowMs;
+
+    merged.velocityKms = v / 1000;
+  }
 
   store.latest = merged;
   store.updatedAt = Date.now();

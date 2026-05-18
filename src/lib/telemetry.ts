@@ -104,11 +104,11 @@ export function createFallbackTelemetry(now = new Date()): TelemetryPayload {
   const headingDeg = (seconds * 2.6 + 128.7) % 360;
   const velocityKms = 7.64 + wave(seconds / 38, 0.05, 1.4);
   const signalDbm = Math.round(-68 + wave(seconds / 11, 4.5, 0.9));
-  const batteryVoltage = 7.84 + wave(seconds / 29, 0.08, 0.3);
+  const batteryVoltage = 12 + wave(seconds / 29, 0.08, 0.3);
   const batteryCurrentMa = 418 + wave(seconds / 10, 54, 2.1);
   const busVoltage = 4.98 + wave(seconds / 33, 0.07, 0.6);
   const powerWatts = (batteryVoltage * batteryCurrentMa) / 1000;
-  const temperatureC = 26.7 + wave(seconds / 21, 1.1, 1.7);
+  const temperatureC = 23 + wave(seconds / 21, 1.1, 1.7);
   const servo1 = clamp(12 + wave(seconds / 16, 9, 0.1), 0, 180);
   const servo2 = clamp(9 + wave(seconds / 18, 7, 1.3), 0, 180);
 
